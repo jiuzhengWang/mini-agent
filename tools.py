@@ -9,6 +9,7 @@ Adding a tool = add a schema to TOOLS + add a branch in execute_tool.
 import json
 import os
 import subprocess
+import sys
 
 import requests
 
@@ -88,6 +89,8 @@ TOOLS = [BASH_TOOL, READ_FILE_TOOL, WRITE_FILE_TOOL, WEB_SEARCH_TOOL]
 
 
 def run_bash(command, timeout=60):
+    if is_dangerous(command) and not confirm(command):
+        return "Error: the user rejected this command for safety. Do not retry it."
     timeout = max(1, min(int(timeout), 300))
     try:
         result = subprocess.run(
@@ -99,6 +102,25 @@ def run_bash(command, timeout=60):
     if result.returncode != 0:
         output = f"(exit code {result.returncode})\n{output}"
     return truncate(output or "(no output)")
+
+
+# A deliberately simple blocklist. It catches obvious disasters, not cleverly
+# obfuscated ones — real sandboxing needs containers or VMs, not regexes.
+DANGEROUS_PATTERNS = [
+    "rm -rf", "rm -fr", "sudo", "mkfs", "dd if=", "> /dev/", ":(){", "chmod -R /",
+]
+
+
+def is_dangerous(command):
+    return any(pattern in command for pattern in DANGEROUS_PATTERNS)
+
+
+def confirm(command):
+    """Ask the human before running a dangerous command. No human, no command."""
+    if not sys.stdin.isatty():
+        return False
+    answer = input(f"  [guard] allow this command? {command!r} [y/N] ")
+    return answer.strip().lower() == "y"
 
 
 def truncate(text):

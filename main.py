@@ -33,7 +33,8 @@ You are running in this environment:
 
 Use this when writing commands: flags and package managers differ by platform
 (e.g. this is not necessarily Linux, so do not assume apt or GNU sed).
-Prefer read_file/write_file over shell tricks like cat or heredocs for file work."""
+Prefer read_file/write_file over shell tricks like cat or heredocs for file work.
+If a safety guard rejects a command, accept that and tell the user — never retry it."""
 
 
 def make_client():
