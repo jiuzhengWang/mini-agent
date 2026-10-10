@@ -1,5 +1,7 @@
 import os
+import platform
 import sys
+from datetime import date
 
 from dotenv import load_dotenv
 from openai import OpenAI
@@ -12,11 +14,25 @@ BASE_URL = os.environ.get("DEEPSEEK_BASE_URL", "https://api.deepseek.com")
 MODEL = os.environ.get("DEEPSEEK_MODEL", "deepseek-chat")
 MAX_STEPS = 20  # safety net: stop if the agent keeps acting without finishing
 
-SYSTEM_PROMPT = (
-    "You are mini-agent, an assistant that gets things done by calling tools. "
-    "Think about what you need, call a tool, read its output, and repeat. "
-    "When the task is done, answer in plain text without calling any tool."
-)
+
+def build_system_prompt():
+    """Standing instructions + where the agent is running.
+
+    Real coding agents (Claude Code, Codex, ...) all inject this: the model
+    cannot guess which OS or shell it is on, and commands differ by platform.
+    """
+    return f"""You are mini-agent, an assistant that gets things done by calling tools.
+Think about what you need, call a tool, read its output, and repeat.
+When the task is done, answer in plain text without calling any tool.
+
+You are running in this environment:
+- OS: {platform.system()} {platform.release()} ({platform.machine()})
+- Shell: {os.environ.get("SHELL", "unknown")}
+- Working directory: {os.getcwd()}
+- Today's date: {date.today().isoformat()}
+
+Use this when writing commands: flags and package managers differ by platform
+(e.g. this is not necessarily Linux, so do not assume apt or GNU sed)."""
 
 
 def make_client():
@@ -45,7 +61,7 @@ def run_agent(client, messages, task):
 
 def repl(client):
     print("mini-agent — type 'exit' or press Ctrl-D to quit.")
-    messages = [{"role": "system", "content": SYSTEM_PROMPT}]
+    messages = [{"role": "system", "content": build_system_prompt()}]
     while True:
         try:
             task = input("you> ").strip()
@@ -60,7 +76,7 @@ def repl(client):
 
 def main():
     client = make_client()
-    messages = [{"role": "system", "content": SYSTEM_PROMPT}]
+    messages = [{"role": "system", "content": build_system_prompt()}]
     if len(sys.argv) > 1:  # one-shot mode: task as command-line argument
         print(run_agent(client, messages, " ".join(sys.argv[1:])))
     else:  # interactive mode
