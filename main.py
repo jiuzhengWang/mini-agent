@@ -17,19 +17,40 @@ def make_client():
     return OpenAI(api_key=api_key, base_url=BASE_URL)
 
 
-def ask(client, question):
-    """One single-turn request: a message is just {"role": ..., "content": ...}."""
-    response = client.chat.completions.create(
-        model=MODEL,
-        messages=[{"role": "user", "content": question}],
-    )
-    return response.choices[0].message.content
+def chat(client, messages, question):
+    """One turn of conversation.
+
+    The API is stateless: it remembers nothing between requests. "Memory" is
+    just us resending the whole messages list every time.
+    """
+    messages.append({"role": "user", "content": question})
+    response = client.chat.completions.create(model=MODEL, messages=messages)
+    answer = response.choices[0].message.content
+    messages.append({"role": "assistant", "content": answer})
+    return answer
+
+
+def repl(client):
+    print("mini-agent chat — type 'exit' or press Ctrl-D to quit.")
+    messages = []
+    while True:
+        try:
+            question = input("you> ").strip()
+        except EOFError:
+            break
+        if not question:
+            continue
+        if question.lower() in {"exit", "quit"}:
+            break
+        print(f"agent> {chat(client, messages, question)}")
 
 
 def main():
-    if len(sys.argv) < 2:
-        raise SystemExit('Usage: uv run python main.py "your question"')
-    print(ask(make_client(), " ".join(sys.argv[1:])))
+    client = make_client()
+    if len(sys.argv) > 1:  # one-shot mode: question as command-line argument
+        print(chat(client, [], " ".join(sys.argv[1:])))
+    else:  # interactive mode
+        repl(client)
 
 
 if __name__ == "__main__":
