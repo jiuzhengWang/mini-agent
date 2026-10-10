@@ -10,6 +10,8 @@ import json
 import os
 import subprocess
 
+import requests
+
 MAX_OUTPUT_CHARS = 6000  # keep tool output small enough for the context window
 
 BASH_TOOL = {
@@ -65,7 +67,24 @@ WRITE_FILE_TOOL = {
     },
 }
 
-TOOLS = [BASH_TOOL, READ_FILE_TOOL, WRITE_FILE_TOOL]
+WEB_SEARCH_TOOL = {
+    "type": "function",
+    "function": {
+        "name": "web_search",
+        "description": "Search Google and return the top results (title, link, snippet). "
+        "Use this for fresh information beyond your knowledge cutoff.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "query": {"type": "string", "description": "The search query."},
+            },
+            "required": ["query"],
+            "additionalProperties": False,
+        },
+    },
+}
+
+TOOLS = [BASH_TOOL, READ_FILE_TOOL, WRITE_FILE_TOOL, WEB_SEARCH_TOOL]
 
 
 def run_bash(command, timeout=60):
@@ -116,6 +135,28 @@ def write_file(path, content):
     return f"Wrote {len(content)} characters to {path}."
 
 
+def web_search(query):
+    """Google search via serper.dev; returns the top results as JSON text."""
+    api_key = os.environ.get("SERPER_API_KEY")
+    if not api_key:
+        return "Error: SERPER_API_KEY is not set, web search is unavailable."
+    try:
+        resp = requests.post(
+            "https://google.serper.dev/search",
+            headers={"X-API-KEY": api_key, "Content-Type": "application/json"},
+            json={"q": query},
+            timeout=15,
+        )
+        resp.raise_for_status()
+    except requests.RequestException as e:
+        return f"Error: search request failed: {e}"
+    results = [
+        {"title": r.get("title"), "link": r.get("link"), "snippet": r.get("snippet")}
+        for r in resp.json().get("organic", [])[:5]
+    ]
+    return json.dumps(results, ensure_ascii=False, indent=2)
+
+
 def execute_tool(name, arguments_json):
     """Run one tool call and return its output as a plain string.
 
@@ -138,6 +179,8 @@ def execute_tool(name, arguments_json):
             return read_file(args["path"])
         if name == "write_file":
             return write_file(args["path"], args["content"])
+        if name == "web_search":
+            return web_search(args["query"])
     except KeyError as e:
         return f"Error: missing required argument {e}."
     except (ValueError, OSError) as e:
