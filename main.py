@@ -32,7 +32,8 @@ You are running in this environment:
 - Today's date: {date.today().isoformat()}
 
 Use this when writing commands: flags and package managers differ by platform
-(e.g. this is not necessarily Linux, so do not assume apt or GNU sed)."""
+(e.g. this is not necessarily Linux, so do not assume apt or GNU sed).
+Prefer read_file/write_file over shell tricks like cat or heredocs for file work."""
 
 
 def make_client():
