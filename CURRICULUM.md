@@ -122,3 +122,67 @@ uv run python main.py "在 scratch/todo/ 下用 uv init --vcs none 创建一个�
 - 技能文件：把"怎么提交代码"写进 `SKILL.md`，做一个 `invoke_skill` 工具按需加载；
 - 把 bash 工具塞进 Docker 容器里跑，真正的沙箱；
 - 给 `tools.py` 写单元测试。
+
+---
+
+## 附录：参考答案（commit 序列）怎么分发和使用
+
+三种方式，按推荐程度排序：
+
+### 方式 A：git bundle —— 整个仓库打包成一个文件（推荐）
+
+老师侧生成一次：
+
+```bash
+git bundle create mini-agent.bundle --all
+```
+
+学生侧像 clone 普通仓库一样使用，然后**按 commit 逐步穿越**：
+
+```bash
+git clone mini-agent.bundle mini-agent
+cd mini-agent
+git log --oneline        # 看全部里程碑
+git checkout 89198ad     # 穿越到第 1 步，跑一跑、读一读
+git show 16b1de8         # 看第 2 步的完整 diff
+git checkout main        # 回到最新
+```
+
+适合：发邮件 / 网盘 / U 盘，无需任何 git 服务器。挂到 GitHub 私有仓库同理（`git clone` 后操作相同）。
+
+### 方式 B：format-patch —— 每个 commit 一个 patch 文件，逐个 apply
+
+老师侧：
+
+```bash
+git format-patch --root -o mini-agent-patches/
+# 得到 0001-chore-init-project-with-uv.patch ... 0012-*.patch
+```
+
+学生侧逐个应用（每应用一个，项目就停在那个可运行的里程碑）：
+
+```bash
+git init -b main mini-agent && cd mini-agent
+git am ../mini-agent-patches/0001-*.patch   # 第 1 步：跑一跑
+git am ../mini-agent-patches/0002-*.patch   # 第 2 步：再跑一跑
+# ... 或者一次性全部应用：git am ../mini-agent-patches/*.patch
+```
+
+`git am` 会保留原始的 commit message 和作者信息。patch 文件本身是可读文本
+（commit message + 完整 diff），即使不 apply，按编号逐个阅读也是很好的讲义。
+注意：`git am` 需要先配置 `git config user.name / user.email`。
+
+### 方式 C：GitHub 私有仓库
+
+```bash
+gh repo create mini-agent --private --source=. --push
+```
+
+学生 clone 后按方式 A 的 checkout 流程使用。适合长期维护、迭代课程。
+
+### 给学生的使用规则
+
+- **练习模式**（默认）：学生开自己的空仓库，照 CURRICULUM.md 手写每一步、自己提交；
+  卡住时才查参考答案（checkout 对应 commit 或用 `git show` 看 diff）。
+- **搭建模式**（快速过一遍）：用方式 B 逐个 `git am`，每步跑一下里程碑命令，
+  重点读每步的 diff，理解"这一步为什么加这些代码"。
