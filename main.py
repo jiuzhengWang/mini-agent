@@ -14,6 +14,11 @@ BASE_URL = os.environ.get("DEEPSEEK_BASE_URL", "https://api.deepseek.com")
 MODEL = os.environ.get("DEEPSEEK_MODEL", "deepseek-chat")
 MAX_STEPS = 20  # safety net: stop if the agent keeps acting without finishing
 
+# Rough deepseek-chat prices in USD per million tokens, for the cost estimate.
+# Prices change — check https://api-docs.deepseek.com/quick_start/pricing.
+PRICE_PER_M_INPUT = 0.27
+PRICE_PER_M_OUTPUT = 1.10
+
 
 def build_system_prompt():
     """Standing instructions + where the agent is running.
@@ -48,17 +53,26 @@ def run_agent(client, messages, task):
     """The ReAct loop: ask the model -> run its tool calls -> feed the results
     back -> repeat, until the model replies in plain text."""
     messages.append({"role": "user", "content": task})
-    for _step in range(MAX_STEPS):
+    total_in = total_out = 0
+    answer = "(stopped: reached the step limit)"
+    for step in range(1, MAX_STEPS + 1):
         response = client.chat.completions.create(model=MODEL, messages=messages, tools=TOOLS)
+        total_in += response.usage.prompt_tokens
+        total_out += response.usage.completion_tokens
+        print(f"  [step {step}] tokens: +{response.usage.prompt_tokens} in"
+              f" / +{response.usage.completion_tokens} out")
         message = response.choices[0].message
         messages.append(message)  # keeps tool_calls, so tool results can link back
         if not message.tool_calls:
-            return message.content  # no more actions: this is the final answer
+            answer = message.content  # no more actions: this is the final answer
+            break
         for call in message.tool_calls:
             print(f"  [tool] {call.function.name}({call.function.arguments})")
             result = execute_tool(call.function.name, call.function.arguments)
             messages.append({"role": "tool", "tool_call_id": call.id, "content": result})
-    return "(stopped: reached the step limit)"
+    cost = total_in * PRICE_PER_M_INPUT / 1e6 + total_out * PRICE_PER_M_OUTPUT / 1e6
+    print(f"  [usage] total: {total_in} in / {total_out} out (~${cost:.4f})")
+    return answer
 
 
 def repl(client):
