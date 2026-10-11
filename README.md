@@ -14,6 +14,7 @@ cp .env.example .env   # fill in your keys (or export them as env variables)
 uv sync
 uv run python main.py "list the files here and tell me what this project is"  # one-shot task
 uv run python main.py                                                         # interactive REPL
+uv run jupyter notebook tutorial.ipynb                                        # the tutorial
 ```
 
 ## How it works
@@ -58,7 +59,8 @@ exactly the features it had at that point:
 | 10 | `01dacee` feat: track token usage and cost | prints tokens per step | billing awareness |
 | 11 | `aab4da8` docs: README and commit-by-commit curriculum | full docs | writeup |
 | 12 | `02e9e00` docs: how to share and replay the commit history | bundle + patch dist | git bundle, format-patch |
-| 13 | this commit | smooth REPL line editing | prompt_toolkit, terminal quirks, wheel availability |
+| 13 | `aad902d` fix: smooth line editing in the REPL | prompt_toolkit, terminal quirks, wheel availability |
+| 14 | this commit | tutorial.ipynb: one lesson per commit | notebook as courseware |
 
 A step-by-step teaching guide (in Chinese) lives in [CURRICULUM.md](CURRICULUM.md).
 

@@ -123,7 +123,7 @@ uv run python main.py "在 scratch/todo/ 下用 uv init --vcs none 创建一个�
 - 把 bash 工具塞进 Docker 容器里跑，真正的沙箱；
 - 给 `tools.py` 写单元测试。
 
-## 后记：Commit 12–13
+## 后记：Commit 12–14
 
 - **Commit 12**（`docs: how to share and replay the commit history`）：本文档附录，
   讲三种分发这份参考答案的方式。
@@ -135,6 +135,9 @@ uv run python main.py "在 scratch/todo/ 下用 uv init --vcs none 创建一个�
   wheel 支持不全。最终方案：换成纯 Python 的 **prompt_toolkit**，由它在用户空间
   接管行编辑和渲染，绕开 libedit，也不依赖编译 wheel。讨论题：为什么纯 Python 包
   （py3-none-any 单一 wheel）比编译包（每个平台一个 wheel）在镜像源上更可靠？
+- **Commit 14**（`docs: add Jupyter tutorial notebook`）：`tutorial.ipynb`，
+  每节课对应一个 commit，概念说明 + 可直接运行的代码，输出已经执行好，
+  在 GitHub 上直接可读。运行：`uv run jupyter notebook tutorial.ipynb`。
 
 ---
 
