@@ -56,7 +56,9 @@ exactly the features it had at that point:
 | 8 | `00beca5` feat: search the web with Serper | answers fresh questions | third-party API as a tool |
 | 9 | `57dc880` feat: safety guardrails for dangerous commands | asks before `rm -rf` | human-in-the-loop safety |
 | 10 | `01dacee` feat: track token usage and cost | prints tokens per step | billing awareness |
-| 11 | this commit | full docs | writeup |
+| 11 | `aab4da8` docs: README and commit-by-commit curriculum | full docs | writeup |
+| 12 | `02e9e00` docs: how to share and replay the commit history | bundle + patch dist | git bundle, format-patch |
+| 13 | this commit | smooth REPL line editing | prompt_toolkit, terminal quirks, wheel availability |
 
 A step-by-step teaching guide (in Chinese) lives in [CURRICULUM.md](CURRICULUM.md).
 

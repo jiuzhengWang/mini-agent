@@ -123,6 +123,19 @@ uv run python main.py "在 scratch/todo/ 下用 uv init --vcs none 创建一个�
 - 把 bash 工具塞进 Docker 容器里跑，真正的沙箱；
 - 给 `tools.py` 写单元测试。
 
+## 后记：Commit 12–13
+
+- **Commit 12**（`docs: how to share and replay the commit history`）：本文档附录，
+  讲三种分发这份参考答案的方式。
+- **Commit 13**（`fix: smooth line editing in the REPL`）：一个真实 bug 的修复。
+  症状：REPL 里输入中文后按退格，字其实删掉了，但屏幕不重绘，看起来没删。
+  排查：macOS 上 Python 自带的 `readline` 模块实际是 **libedit**，它对多字节字符
+  的编辑显示有已知 bug。第一选择是换 GNU readline（`gnureadline` 包），但它的
+  编译 wheel 在本机配置的 PyPI 镜像上拿不到（403）——镜像对这种按平台编译的
+  wheel 支持不全。最终方案：换成纯 Python 的 **prompt_toolkit**，由它在用户空间
+  接管行编辑和渲染，绕开 libedit，也不依赖编译 wheel。讨论题：为什么纯 Python 包
+  （py3-none-any 单一 wheel）比编译包（每个平台一个 wheel）在镜像源上更可靠？
+
 ---
 
 ## 附录：参考答案（commit 序列）怎么分发和使用

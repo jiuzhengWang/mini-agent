@@ -5,6 +5,7 @@ from datetime import date
 
 from dotenv import load_dotenv
 from openai import OpenAI
+from prompt_toolkit import prompt
 
 from tools import TOOLS, execute_tool
 
@@ -75,12 +76,24 @@ def run_agent(client, messages, task):
     return answer
 
 
+def ask_user():
+    """Read one line of user input.
+
+    With a real terminal, use prompt_toolkit: it does its own line editing and
+    rendering, so it is immune to macOS libedit's display bugs with multibyte
+    (e.g. Chinese) text. With piped stdin (scripts, tests), fall back to input().
+    """
+    if sys.stdin.isatty():
+        return prompt("you> ")
+    return input("you> ")
+
+
 def repl(client):
     print("mini-agent — type 'exit' or press Ctrl-D to quit.")
     messages = [{"role": "system", "content": build_system_prompt()}]
     while True:
         try:
-            task = input("you> ").strip()
+            task = ask_user().strip()
         except EOFError:
             break
         if not task:
